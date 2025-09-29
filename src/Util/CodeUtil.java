@@ -1,4 +1,4 @@
-package ui;
+package Util;
 
 import java.util.Random;
 

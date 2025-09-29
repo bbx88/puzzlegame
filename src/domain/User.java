@@ -1,4 +1,4 @@
-package User;
+package domain;
 
 public class User {
     private String name;
@@ -30,4 +30,8 @@ public class User {
         this.password = password;
     }
 
+    @Override
+    public String toString() {
+        return "username=" + name + "&password=" + password;
+    }
 }

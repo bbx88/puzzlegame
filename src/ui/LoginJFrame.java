@@ -1,19 +1,21 @@
 package ui;
 
-import User.User;
+import domain.User;
+import Util.*;
 
 import javax.swing.*;
 import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.awt.event.*;
+import java.io.File;
 import java.util.ArrayList;
 
-public class LoginJFrame extends JFrame implements MouseListener {
-    static ArrayList<User> list=new ArrayList<>();
-    static {
-        list.add(new User("1","1"));
-        list.add(new User("2","2"));
-    }
+
+public class LoginJFrame extends JFrame implements MouseListener,KeyListener {
+
+    File file=new File("src\\userinfo.txt");
+
+    ArrayList<User> allUsers = new ArrayList<User>();
 
     JButton login=new JButton();
     JButton register=new JButton();
@@ -25,10 +27,14 @@ public class LoginJFrame extends JFrame implements MouseListener {
 
     JLabel rightCode=new JLabel();
 
-
     public LoginJFrame() {
+        //读取用户数据
+        readUserInfoUtil.readUserInfo(allUsers, file);
+        //初始化页面
         init();
+        //初始化页面组件
         initView();
+        //设置可见
         this.setVisible(true);
     }
     //初始化页面
@@ -45,8 +51,9 @@ public class LoginJFrame extends JFrame implements MouseListener {
         this.setLocationRelativeTo(null);
         //取消默认居中
         this.setLayout(null);
-
     }
+
+    //初始化页面组件
     private void initView(){
         //添加用户名文字
         JLabel usernameText=new JLabel(new ImageIcon("image\\login\\用户名.png"));
@@ -55,6 +62,7 @@ public class LoginJFrame extends JFrame implements MouseListener {
 
         //添加用户名输入框
         username.setBounds(195, 135, 200, 30);
+        username.addKeyListener(this);
         this.add(username);
 
         //添加密码文字
@@ -64,6 +72,7 @@ public class LoginJFrame extends JFrame implements MouseListener {
 
         //添加密码输入框
         password.setBounds(195, 195, 200, 30);
+        password.addKeyListener(this);
         this.add(password);
 
         //添加查看密码
@@ -80,9 +89,10 @@ public class LoginJFrame extends JFrame implements MouseListener {
 
         //添加验证码输入框
         code.setBounds(195, 256, 100, 30);
+        code.addKeyListener(this);
         this.add(code);
 
-        String codeStr=CodeUtil.getCode();
+        String codeStr= CodeUtil.getCode();
         //设置内容
         rightCode.setText(codeStr);
         //添加鼠标事件
@@ -126,59 +136,64 @@ public class LoginJFrame extends JFrame implements MouseListener {
         register.addMouseListener(this);
         this.add(register);
 
-        JLabel tips=new JLabel("tips:目前暂未开放注册，默认账号密码为1");
-        tips.setForeground(Color.RED);
-        tips.setBounds(140, 350, 300, 30);
-        this.add(tips);
-
         //添加背景图
         JLabel label = new JLabel(new ImageIcon("image\\login\\background.png"));
         label.setBounds(0, 0, 470, 390);
         this.add(label);
     }
 
-    public void showJDialog(String content){
-        JDialog jDialog=new JDialog();
-        jDialog.setSize(200,150);
-        jDialog.setAlwaysOnTop(true);
-        jDialog.setLocationRelativeTo(null);
-        jDialog.setModal(true);
-        jDialog.setTitle("错误");
-        jDialog.setIconImage(Toolkit.getDefaultToolkit().getImage("image\\warning.png"));
-        jDialog.setLayout(null);
-
-        JLabel warning =new JLabel(content);
-        warning.setBounds(25,0,200,100);
-        jDialog.add(warning);
-        jDialog.setVisible(true);
+    //判断用户是否存在
+    public boolean contains(User user){
+        for(int i = 0; i< allUsers.size(); i++){
+            User rightUser= allUsers.get(i);
+            if(rightUser.getName().equals(user.getName())&&rightUser.getPassword().equals(user.getPassword())){
+                return true;
+            }
+        }
+        return false;
     }
 
+    //登录
+    private void performLogin(){
+        String usernameInput = username.getText();
+        String passwordInput = password.getText();
+        String codeInput = code.getText();
+
+        User userInfo = new User(usernameInput, passwordInput);
+        if(codeInput.isEmpty()){
+            DialogUtil.showJDialog("验证码不能为空");
+        }else if (usernameInput.isEmpty() || passwordInput.isEmpty()){
+            DialogUtil.showJDialog("用户名或密码不能为空");
+        }else if (!codeInput.equalsIgnoreCase(rightCode.getText())){
+            DialogUtil.showJDialog("验证码输入错误");
+            rightCode.setText(CodeUtil.getCode());
+        }else if(contains(userInfo)){
+            this.setVisible(false);
+            new GameJFrame();
+        }else{
+            DialogUtil.showJDialog("用户名或密码错误");
+        }
+    }
+
+    //刷新数据
+    public void refreshUserList(){
+        //清空数据
+        allUsers.clear();
+        //读取数据
+        readUserInfoUtil.readUserInfo(allUsers, file);
+    }
 
     @Override
     public void mouseClicked(MouseEvent e) {
+        //点击按钮
         if(e.getSource()==login){
-            String usernameInput = username.getText();
-            String passwordInput = password.getText();
-            String codeInput = code.getText();
-
-            User userInfo = new User(usernameInput, passwordInput);
-            if(codeInput.isEmpty()){
-                showJDialog("验证码不能为空");
-            }else if (usernameInput.isEmpty() || passwordInput.isEmpty()){
-                showJDialog("用户名或密码不能为空");
-            }else if (!codeInput.equalsIgnoreCase(rightCode.getText())){
-                showJDialog("验证码输入错误");
-            }else if(contains(userInfo)){
-                this.setVisible(false);
-                new GameJFrame();
-            }else{
-                showJDialog("用户名或密码错误");
-            }
+            performLogin();
         }else if(e.getSource()==register){
-
+            RegisterJFrame registerJFrame = new RegisterJFrame(this);
+            this.setVisible(false);
         }else if(e.getSource()==rightCode){
             //获取新的验证码
-            String codeStr=CodeUtil.getCode();
+            String codeStr= CodeUtil.getCode();
             rightCode.setText(codeStr);
         }
     }
@@ -222,13 +237,28 @@ public class LoginJFrame extends JFrame implements MouseListener {
 
     }
 
-    public boolean contains(User user){
-        for(int i=0;i<list.size();i++){
-            User rightUser=list.get(i);
-            if(rightUser.getName().equals(user.getName())&&rightUser.getPassword().equals(user.getPassword())){
-                return true;
+    @Override
+    public void keyTyped(KeyEvent e) {
+
+    }
+
+    @Override
+    public void keyPressed(KeyEvent e) {
+
+    }
+
+    @Override
+    public void keyReleased(KeyEvent e) {
+
+        if(e.getKeyCode()==KeyEvent.VK_ENTER){
+            if(e.getSource()==username){
+                password.requestFocusInWindow();
+            }else if(e.getSource()==password){
+                code.requestFocusInWindow();
+            }else if(e.getSource()==code){
+                performLogin();
             }
         }
-        return false;
     }
+
 }

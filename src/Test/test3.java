@@ -1,8 +1,0 @@
-package Test;
-
-public class test3 {
-    public static void main(String[] args) {
-        MyFrame frame = new MyFrame();
-
-    }
-}
